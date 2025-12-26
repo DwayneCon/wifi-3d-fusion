@@ -1,0 +1,3002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WiFi-3D-Fusion Pro | Real-time Person Detection</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #00ff88;
+            --primary-dark: #00cc6a;
+            --secondary-color: #0099ff;
+            --background-dark: #0a0a0a;
+            --background-light: #1a1a1a;
+            --surface-color: #2a2a2a;
+            --text-primary: #ffffff;
+            --text-secondary: #b0b0b0;
+            --text-muted: #707070;
+            --error-color: #ff4444;
+            --warning-color: #ffaa00;
+            --success-color: var(--primary-color);
+            --border-color: #333333;
+            --glass-bg: rgba(26, 26, 26, 0.8);
+            --shadow-primary: 0 8px 32px rgba(0, 255, 136, 0.1);
+            --shadow-secondary: 0 4px 16px rgba(0, 0, 0, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, var(--background-dark) 0%, var(--background-light) 100%);
+            color: var(--text-primary);
+            overflow: hidden;
+            height: 100vh;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(ellipse at center, transparent 0%, rgba(0, 255, 136, 0.03) 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            display: grid;
+            grid-template-rows: auto 1fr;
+            height: 100vh;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header Styles */
+        .header {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border-color);
+            box-shadow: var(--shadow-secondary);
+            padding: 1rem 2rem;
+            position: relative;
+            z-index: 1000;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1920px;
+            margin: 0 auto;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            color: var(--background-dark);
+            font-weight: bold;
+        }
+
+        .logo-text {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .status-indicators {
+            display: flex;
+            gap: 2rem;
+            align-items: center;
+        }
+
+        .status-group {
+            display: flex;
+            gap: 1.5rem;
+        }
+
+        .status-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .status-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 500;
+        }
+
+        .status-value {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--primary-color);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: rgba(0, 255, 136, 0.1);
+            border: 1px solid var(--primary-color);
+            border-radius: 20px;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--primary-color);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Main Content */
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 320px;
+            gap: 0;
+            height: calc(100vh - 80px);
+        }
+
+        /* Visualization Container */
+        .visualization-container {
+            position: relative;
+            background: var(--background-dark);
+            overflow: hidden;
+        }
+
+        #three-container {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Loading Overlay */
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(10, 10, 10, 0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            z-index: 100;
+            transition: opacity 0.3s ease;
+        }
+
+        .loading-spinner {
+            width: 60px;
+            height: 60px;
+            border: 3px solid var(--border-color);
+            border-top: 3px solid var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* HUD Overlays */
+        .hud-overlay {
+            position: absolute;
+            top: 1rem;
+            left: 1rem;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .hud-panels {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .hud-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1rem;
+            min-width: 200px;
+            box-shadow: var(--shadow-secondary);
+            pointer-events: auto;
+        }
+
+        .hud-title {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--primary-color);
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .metric {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.375rem 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .metric:last-child {
+            border-bottom: none;
+        }
+
+        .metric-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .metric-value {
+            font-size: 0.875rem;
+            color: var(--text-primary);
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border-left: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .sidebar-section {
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .sidebar-section:last-child {
+            border-bottom: none;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .section-header {
+            padding: 1rem 1.5rem;
+            background: rgba(0, 255, 136, 0.05);
+            border-bottom: 1px solid var(--border-color);
+            font-weight: 600;
+            font-size: 0.875rem;
+            color: var(--primary-color);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .section-content {
+            padding: 1.5rem;
+        }
+
+        /* Controls */
+        .controls-grid {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .control-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.75rem;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .control-item:hover {
+            background: rgba(255, 255, 255, 0.04);
+            border-color: var(--primary-color);
+        }
+
+        .control-label {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        /* Toggle Switch */
+        .toggle-switch {
+            position: relative;
+            width: 44px;
+            height: 24px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--border-color);
+            transition: 0.3s;
+            border-radius: 24px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background: white;
+            transition: 0.3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background: var(--primary-color);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(20px);
+        }
+
+        /* Activity Log */
+        .activity-container {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .activity-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .activity-stats {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .activity-log {
+            flex: 1;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: var(--border-color) transparent;
+        }
+
+        .activity-log::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .activity-log::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .activity-log::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 2px;
+        }
+
+        .activity-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            padding: 0.75rem;
+            margin-bottom: 0.5rem;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 8px;
+            border-left: 3px solid var(--primary-color);
+            transition: all 0.2s ease;
+        }
+
+        .activity-item:hover {
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .activity-icon {
+            width: 20px;
+            height: 20px;
+            background: var(--primary-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            color: var(--background-dark);
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .activity-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .activity-message {
+            font-size: 0.875rem;
+            color: var(--text-primary);
+            font-weight: 500;
+            margin-bottom: 0.25rem;
+            line-height: 1.3;
+        }
+
+        .activity-timestamp {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .confidence-badge {
+            display: inline-block;
+            padding: 0.125rem 0.5rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-left: 0.5rem;
+        }
+
+        .confidence-high {
+            background: rgba(0, 255, 136, 0.2);
+            color: var(--primary-color);
+        }
+
+        .confidence-medium {
+            background: rgba(255, 170, 0, 0.2);
+            color: var(--warning-color);
+        }
+
+        .confidence-low {
+            background: rgba(255, 68, 68, 0.2);
+            color: var(--error-color);
+        }
+
+        /* Error States */
+        .error-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--error-color);
+            border-radius: 12px;
+            padding: 2rem;
+            text-align: center;
+            max-width: 400px;
+            z-index: 200;
+        }
+
+        .error-icon {
+            font-size: 3rem;
+            color: var(--error-color);
+            margin-bottom: 1rem;
+        }
+
+        .error-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--text-primary);
+        }
+
+        .error-message {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            margin-bottom: 1.5rem;
+            line-height: 1.5;
+        }
+
+        .retry-button {
+            background: var(--primary-color);
+            color: var(--background-dark);
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .retry-button:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+
+        /* Performance Indicators */
+        .performance-indicator {
+            position: absolute;
+            bottom: 1rem;
+            right: 1rem;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 0.75rem;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            z-index: 10;
+        }
+
+        /* Camera Control Panel */
+        .camera-controls {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1rem;
+            min-width: 280px;
+            z-index: 10;
+        }
+
+        /* HUD Minimize Functionality */
+        .hud-title {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .hud-title-content {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--primary-color);
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+
+        .hud-minimize-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+            color: var(--text-secondary);
+            padding: 0.25rem 0.5rem;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .hud-minimize-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            color: var(--text-primary);
+            transform: scale(1.05);
+        }
+
+        .hud-content {
+            transition: all 0.3s ease;
+            overflow: hidden;
+        }
+
+        .hud-content.collapsed {
+            max-height: 0;
+            opacity: 0;
+            margin-top: 0;
+            padding-top: 0;
+            padding-bottom: 0;
+        }
+
+        .camera-controls-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .camera-controls-content {
+            transition: all 0.3s ease;
+            overflow: hidden;
+        }
+
+        .camera-controls-content.collapsed {
+            max-height: 0;
+            opacity: 0;
+            margin-top: 0;
+            padding-top: 0;
+            padding-bottom: 0;
+        }
+
+        .camera-controls h3 {
+            color: var(--primary-color);
+            font-size: 0.875rem;
+            font-weight: 600;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .camera-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .camera-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 0.5rem 0.75rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.25rem;
+        }
+
+        .camera-btn:hover {
+            background: rgba(0, 255, 136, 0.1);
+            border-color: var(--primary-color);
+            transform: translateY(-1px);
+        }
+
+        .camera-btn:active {
+            transform: translateY(0);
+        }
+
+        .movement-controls {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            grid-template-rows: auto auto auto;
+            gap: 0.25rem;
+            align-items: center;
+            justify-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .movement-btn {
+            width: 32px;
+            height: 32px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 12px;
+        }
+
+        .movement-btn:hover {
+            background: rgba(0, 255, 136, 0.2);
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+        }
+
+        .movement-btn:active {
+            transform: scale(0.95);
+        }
+
+        .keyboard-hints {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 0.75rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        .keyboard-hints strong {
+            color: var(--primary-color);
+        }
+
+        /* Enhanced Grid System */
+        .grid-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .grid-coordinates {
+            position: absolute;
+            bottom: 1rem;
+            left: 1rem;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 0.5rem 0.75rem;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-family: 'Monaco', 'Consolas', monospace;
+            z-index: 10;
+        }
+
+        /* Smooth transitions for camera movements */
+        .smooth-transition {
+            transition: all 0.8s cubic-bezier(0.4, 0.0, 0.2, 1);
+        }
+
+        /* Enhanced zoom controls */
+        .zoom-controls {
+            position: absolute;
+            bottom: 1rem;
+            right: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            z-index: 10;
+        }
+
+        .zoom-btn {
+            width: 40px;
+            height: 40px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 16px;
+        }
+
+        .zoom-btn:hover {
+            background: rgba(0, 255, 136, 0.1);
+            border-color: var(--primary-color);
+            transform: scale(1.05);
+        }
+
+        /* Minimap */
+        .minimap {
+            position: absolute;
+            bottom: 1rem;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 150px;
+            height: 150px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden;
+            z-index: 10;
+        }
+
+        .minimap canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr 280px;
+            }
+            
+            .section-content {
+                padding: 1rem;
+            }
+            
+            .camera-controls {
+                min-width: 240px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header-content {
+                padding: 0 1rem;
+            }
+            
+            .status-indicators {
+                gap: 1rem;
+            }
+            
+            .status-group {
+                gap: 1rem;
+            }
+            
+            .main-content {
+                grid-template-columns: 1fr;
+                grid-template-rows: 1fr auto;
+            }
+            
+            .sidebar {
+                height: 300px;
+                border-left: none;
+                border-top: 1px solid var(--border-color);
+            }
+            
+            .camera-controls {
+                position: relative;
+                top: auto;
+                right: auto;
+                margin: 1rem;
+                min-width: auto;
+            }
+            
+            .zoom-controls {
+                position: relative;
+                bottom: auto;
+                right: auto;
+                flex-direction: row;
+                justify-content: center;
+                margin: 1rem;
+            }
+        }
+
+        /* Animation Classes */
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .slide-up {
+            animation: slideUp 0.3s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <div class="logo">
+                    <div class="logo-icon">
+                        <i class="fas fa-wifi"></i>
+                    </div>
+                    <div class="logo-text">WiFi-3D-Fusion Pro</div>
+                </div>
+                
+                <div class="status-indicators">
+                    <div class="status-group">
+                        <div class="status-item">
+                            <div class="status-label">FPS</div>
+                            <div class="status-value" id="header-fps">0</div>
+                        </div>
+                        <div class="status-item">
+                            <div class="status-label">Persons</div>
+                            <div class="status-value" id="header-persons">0</div>
+                        </div>
+                        <div class="status-item">
+                            <div class="status-label">Signal</div>
+                            <div class="status-value" id="header-signal">-</div>
+                        </div>
+                        <div class="status-item">
+                            <div class="status-label">Uptime</div>
+                            <div class="status-value" id="header-uptime">0s</div>
+                        </div>
+                    </div>
+                    
+                    <div class="connection-status" id="connection-status">
+                        <div class="status-dot"></div>
+                        <span>Connected</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- 3D Visualization -->
+            <div class="visualization-container">
+                <div id="three-container"></div>
+                
+                <!-- Loading Overlay -->
+                <div class="loading-overlay" id="loading-overlay">
+                    <div class="loading-spinner"></div>
+                    <div style="color: var(--text-secondary); font-weight: 500;">Initializing 3D Environment...</div>
+                </div>
+
+                <!-- HUD Overlays -->
+                <div class="hud-overlay">
+                    <div class="hud-panels">
+                        <div class="hud-panel" id="system-performance-panel">
+                            <div class="hud-title">
+                                <div class="hud-title-content">
+                                    <i class="fas fa-chart-line"></i>
+                                    System Performance
+                                </div>
+                                <button class="hud-minimize-btn" onclick="togglePanel('system-performance-panel')">
+                                    <i class="fas fa-minus"></i>
+                                </button>
+                            </div>
+                            <div class="hud-content">
+                                <div class="metric">
+                                    <span class="metric-label">CPU Usage</span>
+                                    <span class="metric-value" id="cpu-usage">0%</span>
+                                </div>
+                                <div class="metric">
+                                    <span class="metric-label">Memory</span>
+                                    <span class="metric-value" id="memory-usage">0%</span>
+                                </div>
+                                <div class="metric">
+                                    <span class="metric-label">Processing</span>
+                                    <span class="metric-value" id="processing-time">0ms</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="hud-panel" id="csi-analytics-panel">
+                            <div class="hud-title">
+                                <div class="hud-title-content">
+                                    <i class="fas fa-signal"></i>
+                                    CSI Analytics
+                                </div>
+                                <button class="hud-minimize-btn" onclick="togglePanel('csi-analytics-panel')">
+                                    <i class="fas fa-minus"></i>
+                                </button>
+                            </div>
+                            <div class="hud-content">
+                                <div class="metric">
+                                    <span class="metric-label">Signal Variance</span>
+                                    <span class="metric-value" id="signal-variance">0.00</span>
+                                </div>
+                                <div class="metric">
+                                    <span class="metric-label">Channel Quality</span>
+                                    <span class="metric-value" id="channel-quality">-</span>
+                                </div>
+                                <div class="metric">
+                                    <span class="metric-label">SNR</span>
+                                    <span class="metric-value" id="snr-db">0 dB</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="hud-panel" id="detection-stats-panel">
+                            <div class="hud-title">
+                                <div class="hud-title-content">
+                                    <i class="fas fa-eye"></i>
+                                    Detection Stats
+                                </div>
+                                <button class="hud-minimize-btn" onclick="togglePanel('detection-stats-panel')">
+                                    <i class="fas fa-minus"></i>
+                                </button>
+                            </div>
+                            <div class="hud-content">
+                                <div class="metric">
+                                    <span class="metric-label">Avg Confidence</span>
+                                    <span class="metric-value" id="avg-confidence">0%</span>
+                                </div>
+                                <div class="metric">
+                                    <span class="metric-label">Stability</span>
+                                    <span class="metric-value" id="tracking-stability">0%</span>
+                                </div>
+                                <div class="metric">
+                                    <span class="metric-label">Range</span>
+                                    <span class="metric-value" id="detection-range">0m</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="hud-panel" id="house-mapping-panel">
+                            <div class="hud-title">
+                                <div class="hud-title-content">
+                                    <i class="fas fa-home"></i>
+                                    House Mapping
+                                </div>
+                                <button class="hud-minimize-btn" onclick="togglePanel('house-mapping-panel')">
+                                    <i class="fas fa-minus"></i>
+                                </button>
+                            </div>
+                            <div class="hud-content">
+                                <div class="metric">
+                                    <span class="metric-label">Layout Status</span>
+                                    <span class="metric-value" id="layout-status">Not Available</span>
+                                </div>
+                                <div class="metric">
+                                    <span class="metric-label">Rooms Mapped</span>
+                                    <span class="metric-value" id="rooms-mapped">0</span>
+                                </div>
+                                <div class="metric">
+                                    <span class="metric-label">Coordinates</span>
+                                    <span class="metric-value" id="coordinate-status">WiFi Native</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Camera Controls -->
+                <div class="camera-controls" id="camera-controls">
+                    <div class="camera-controls-header">
+                        <h3><i class="fas fa-video"></i> Camera Controls</h3>
+                        <button class="hud-minimize-btn" onclick="togglePanel('camera-controls')">
+                            <i class="fas fa-minus"></i>
+                        </button>
+                    </div>
+                    <div class="camera-controls-content">
+                    
+                    <div class="camera-buttons">
+                        <button class="camera-btn" onclick="setCameraPreset('top')">
+                            <i class="fas fa-eye"></i> Top View
+                        </button>
+                        <button class="camera-btn" onclick="setCameraPreset('side')">
+                            <i class="fas fa-arrows-alt-h"></i> Side View
+                        </button>
+                        <button class="camera-btn" onclick="setCameraPreset('iso')">
+                            <i class="fas fa-cube"></i> Isometric
+                        </button>
+                        <button class="camera-btn" onclick="setCameraPreset('free')">
+                            <i class="fas fa-expand-arrows-alt"></i> Free Cam
+                        </button>
+                    </div>
+                    
+                    <div class="movement-controls">
+                        <div></div>
+                        <button class="movement-btn" onmousedown="startMovement('forward')" onmouseup="stopMovement()">
+                            <i class="fas fa-chevron-up"></i>
+                        </button>
+                        <div></div>
+                        
+                        <button class="movement-btn" onmousedown="startMovement('left')" onmouseup="stopMovement()">
+                            <i class="fas fa-chevron-left"></i>
+                        </button>
+                        <button class="movement-btn" onclick="centerCamera()">
+                            <i class="fas fa-crosshairs"></i>
+                        </button>
+                        <button class="movement-btn" onmousedown="startMovement('right')" onmouseup="stopMovement()">
+                            <i class="fas fa-chevron-right"></i>
+                        </button>
+                        
+                        <div></div>
+                        <button class="movement-btn" onmousedown="startMovement('back')" onmouseup="stopMovement()">
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                        <div></div>
+                    </div>
+                    
+                    <div class="keyboard-hints">
+                        <strong>Keyboard:</strong> WASD/Arrow keys to move, QE to rotate, RF to zoom, Space to center
+                    </div>
+                    </div>
+                </div>
+
+                <!-- Zoom Controls -->
+                <div class="zoom-controls">
+                    <button class="zoom-btn" onclick="zoomCamera(0.8)">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                    <button class="zoom-btn" onclick="zoomCamera(1.2)">
+                        <i class="fas fa-minus"></i>
+                    </button>
+                    <button class="zoom-btn" onclick="resetZoom()">
+                        <i class="fas fa-home"></i>
+                    </button>
+                </div>
+
+                <!-- Grid Coordinates -->
+                <div class="grid-coordinates" id="grid-coordinates">
+                    X: 0.0 | Y: 0.0 | Z: 0.0
+                </div>
+
+                <!-- Minimap -->
+                <div class="minimap" id="minimap">
+                    <canvas id="minimap-canvas"></canvas>
+                </div>
+
+                <!-- Performance Indicator -->
+                <div class="performance-indicator">
+                    <div id="render-stats">Render: 0ms | Objects: 0</div>
+                </div>
+            </div>
+
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <!-- Controls Section -->
+                <div class="sidebar-section">
+                    <div class="section-header">
+                        <i class="fas fa-sliders-h"></i>
+                        Visualization Controls
+                    </div>
+                    <div class="section-content">
+                        <div class="controls-grid">
+                            <div class="control-group">
+                                <div class="control-item">
+                                    <div class="control-label">
+                                        <i class="fas fa-eye"></i>
+                                        Show Skeletons
+                                    </div>
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="show-skeletons" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                                
+                                <div class="control-item">
+                                    <div class="control-label">
+                                        <i class="fas fa-layer-group"></i>
+                                        Ground Plane
+                                    </div>
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="show-ground" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                                
+                                <div class="control-item">
+                                    <div class="control-label">
+                                        <i class="fas fa-home"></i>
+                                        House Layout
+                                    </div>
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="show-house-layout" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                                
+                                <div class="control-item">
+                                    <div class="control-label">
+                                        <i class="fas fa-cube"></i>
+                                        Room Bounds
+                                    </div>
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="show-room" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                                
+                                <div class="control-item">
+                                    <div class="control-label">
+                                        <i class="fas fa-sync"></i>
+                                        Auto Rotate
+                                    </div>
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="auto-rotate">
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                                
+                                <div class="control-item">
+                                    <div class="control-label">
+                                        <i class="fas fa-chart-area"></i>
+                                        Signal Effects
+                                    </div>
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="signal-effects" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Activity Log Section -->
+                <div class="sidebar-section">
+                    <div class="section-header">
+                        <i class="fas fa-history"></i>
+                        Live Activity
+                        <div class="activity-stats" id="activity-stats">0 events</div>
+                    </div>
+                    <div class="section-content">
+                        <div class="activity-container">
+                            <div class="activity-log" id="activity-log">
+                                <div class="activity-item fade-in">
+                                    <div class="activity-icon">
+                                        <i class="fas fa-play"></i>
+                                    </div>
+                                    <div class="activity-content">
+                                        <div class="activity-message">System initialized</div>
+                                        <div class="activity-timestamp">Starting detection...</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </main>
+    </div>
+
+    <!-- Error Overlay (Hidden by default) -->
+    <div class="error-overlay" id="error-overlay" style="display: none;">
+        <div class="error-icon">
+            <i class="fas fa-exclamation-triangle"></i>
+        </div>
+        <div class="error-title">Connection Lost</div>
+        <div class="error-message" id="error-message">
+            Unable to connect to the WiFi-3D-Fusion system. Please check your connection and try again.
+        </div>
+        <button class="retry-button" onclick="reconnect()">Retry Connection</button>
+    </div>
+
+    <script>
+        // Global variables
+        let scene, camera, renderer, controls;
+        let skeletonGroup, groundPlane, roomBounds;
+        let personMeshes = {};
+        let signalEffects = [];
+        let isConnected = false;
+        let lastDataTimestamp = 0;
+        let connectionAttempts = 0;
+        let renderStats = { objects: 0, triangles: 0, renderTime: 0 };
+        let activityBuffer = [];
+        let maxActivityItems = 50;
+
+        // Enhanced camera control variables
+        let cameraTarget = new THREE.Vector3(0, 0, 0);
+        let cameraPosition = new THREE.Vector3(8, 12, 8);
+        let isMoving = false;
+        let movementInterval = null;
+        let keyStates = {};
+        let movementSpeed = 0.5;
+        let rotationSpeed = 0.05;
+        let zoomSpeed = 0.1;
+        let smoothTransition = false;
+        let minimapRenderer, minimapCamera, minimapScene;
+
+        // Configuration
+        const CONFIG = {
+            autoRotateSpeed: 0.005,
+            maxPersons: 100,
+            signalEffectDuration: 5000,
+            reconnectDelay: 3000,
+            connectionTimeout: 10000,
+            targetFPS: 60
+        };
+
+        // HUD Panel Toggle Function
+        function togglePanel(panelId) {
+            const panel = document.getElementById(panelId);
+            if (!panel) return;
+            
+            let content;
+            let button;
+            
+            if (panelId === 'camera-controls') {
+                content = panel.querySelector('.camera-controls-content');
+                button = panel.querySelector('.hud-minimize-btn');
+            } else {
+                content = panel.querySelector('.hud-content');
+                button = panel.querySelector('.hud-minimize-btn');
+            }
+            
+            if (!content || !button) return;
+            
+            const isCollapsed = content.classList.contains('collapsed');
+            const icon = button.querySelector('i');
+            
+            if (isCollapsed) {
+                // Expand
+                content.classList.remove('collapsed');
+                icon.className = 'fas fa-minus';
+            } else {
+                // Collapse
+                content.classList.add('collapsed');
+                icon.className = 'fas fa-plus';
+            }
+        }
+
+        // Initialize application
+        function init() {
+            console.log('🚀 Initializing WiFi-3D-Fusion Pro...');
+            
+            try {
+                initThreeJS();
+                setupEventListeners();
+                setupControls();
+                initMinimap();
+                startDataLoop();
+                fetchHouseLayout(); // Load house layout if available
+                
+                // Start house layout auto-refresh (check every 5 seconds for new rooms)
+                console.log('🏠 Starting house layout auto-refresh...');
+                setInterval(fetchHouseLayout, 5000); // Check for new rooms every 5 seconds
+                
+                // Clear any existing activity log entries to prevent flickering
+                const activityLog = document.getElementById('activity-log');
+                if (activityLog) {
+                    activityLog.innerHTML = '<div style="padding: 10px; text-align: center; color: #666;">Room-only mode - activity log disabled</div>';
+                }
+                
+                // Hide loading overlay after initialization
+                setTimeout(() => {
+                    document.getElementById('loading-overlay').style.opacity = '0';
+                    setTimeout(() => {
+                        document.getElementById('loading-overlay').style.display = 'none';
+                    }, 300);
+                }, 1500);
+                
+                console.log('✅ Initialization complete');
+            } catch (error) {
+                console.error('❌ Initialization failed:', error);
+                showError('Initialization Error', 'Failed to initialize 3D environment. Please refresh the page.');
+            }
+        }
+
+        // Data fetching function
+        async function fetchData() {
+            try {
+                const response = await fetch('./data.json', {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Cache-Control': 'no-cache'
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                
+                // Reset connection attempts on successful fetch
+                connectionAttempts = 0;
+                updateConnectionStatus(true);
+                
+                // Process the received data
+                processData(data);
+                
+            } catch (error) {
+                connectionAttempts++;
+                console.warn(`Data fetch attempt ${connectionAttempts} failed:`, error.message);
+                updateConnectionStatus(false);
+                
+                // Show error after multiple failed attempts
+                if (connectionAttempts >= 5) {
+                    showError('Connection Error', `Unable to fetch data from server (attempt ${connectionAttempts}). Retrying...`);
+                }
+            }
+        }
+
+        // House layout data fetching with auto-refresh
+        let houseLayoutData = null;
+        let roomBoundariesGroup = null;
+        let lastLayoutChecksum = null; // Track changes for auto-refresh
+        let houseLayoutFetchAttempts = 0;
+
+        async function fetchHouseLayout() {
+            try {
+                const response = await fetch('./house_layout_calibrated.json', {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Cache-Control': 'no-cache'
+                    }
+                });
+
+                if (response.ok) {
+                    const newLayoutData = await response.json();
+                    
+                    // Create checksum to detect changes
+                    const newChecksum = JSON.stringify(newLayoutData);
+                    
+                    // Only update if data has changed or this is the first load
+                    if (newChecksum !== lastLayoutChecksum) {
+                        houseLayoutData = newLayoutData;
+                        lastLayoutChecksum = newChecksum;
+                        displayHouseLayout();
+                        
+                        const roomCount = newLayoutData.rooms ? newLayoutData.rooms.length : 0;
+                        console.log(`🏠 House layout updated: ${roomCount} rooms detected`);
+                        
+                        // Reset failed attempts on successful load
+                        houseLayoutFetchAttempts = 0;
+                    }
+                } else {
+                    // Only log message occasionally to avoid spam
+                    if (houseLayoutFetchAttempts === 0 || houseLayoutFetchAttempts % 20 === 0) {
+                        console.log('ℹ️ No house layout file found - run WiFi house mapper first');
+                    }
+                    houseLayoutFetchAttempts++;
+                    updateHouseLayoutStatus(); // Update status to show not available
+                }
+            } catch (error) {
+                // Only log errors occasionally to avoid spam
+                if (houseLayoutFetchAttempts === 0 || houseLayoutFetchAttempts % 20 === 0) {
+                    console.log('ℹ️ House layout not available:', error.message);
+                }
+                houseLayoutFetchAttempts++;
+                updateHouseLayoutStatus(); // Update status to show not available
+            }
+        }
+
+        function displayHouseLayout() {
+            if (!houseLayoutData || !scene) return;
+
+            // Remove existing room boundaries
+            if (roomBoundariesGroup) {
+                scene.remove(roomBoundariesGroup);
+            }
+
+            roomBoundariesGroup = new THREE.Group();
+
+            // Display rooms as 3D structures
+            if (houseLayoutData.rooms && houseLayoutData.rooms.length > 0) {
+                houseLayoutData.rooms.forEach((room, index) => {
+                    create3DRoom(room, index);
+                });
+            }
+
+            // Display wall boundaries as 3D walls
+            if (houseLayoutData.boundaries && houseLayoutData.boundaries.length > 0) {
+                houseLayoutData.boundaries.forEach((boundary, index) => {
+                    create3DWall(boundary, index);
+                });
+            }
+
+            scene.add(roomBoundariesGroup);
+            console.log(`🏠 Displayed ${houseLayoutData.rooms?.length || 0} rooms and ${houseLayoutData.boundaries?.length || 0} boundaries`);
+            
+            // Update UI status
+            updateHouseLayoutStatus();
+        }
+
+        function create3DRoom(room, index) {
+            const roomColor = new THREE.Color().setHSL((index * 0.618) % 1, 0.6, 0.7);
+            const roomGroup = new THREE.Group();
+
+            const vertices = room.vertices;
+            if (vertices.length < 3) return;
+
+            // Transform coordinates to fit within the existing 24x24 grid (-12 to +12)
+            const transformVertex = (v) => {
+                const scaleX = 20 / 16; // Fit 16 units into 20 units of grid space
+                const scaleZ = 20 / 14; // Fit 14 units into 20 units of grid space
+                const offsetX = -8; // Center horizontally
+                const offsetZ = -7; // Center vertically
+                
+                return [
+                    (v[0] * scaleX) + offsetX,
+                    (v[1] * scaleZ) + offsetZ
+                ];
+            };
+
+            const transformedVertices = vertices.map(transformVertex);
+
+            // Calculate room bounds with transformed coordinates
+            let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+            transformedVertices.forEach(v => {
+                minX = Math.min(minX, v[0]);
+                maxX = Math.max(maxX, v[0]);
+                minZ = Math.min(minZ, v[1]);
+                maxZ = Math.max(maxZ, v[1]);
+            });
+
+            const width = maxX - minX;
+            const depth = maxZ - minZ;
+            const centerX = (minX + maxX) / 2;
+            const centerZ = (minZ + maxZ) / 2;
+
+            // Create simplified floor plane - positioned on the grid
+            const floorGeometry = new THREE.PlaneGeometry(width, depth);
+            const floorMaterial = new THREE.MeshBasicMaterial({ 
+                color: roomColor,
+                transparent: true,
+                opacity: 0.35,
+                side: THREE.DoubleSide
+            });
+            const floor = new THREE.Mesh(floorGeometry, floorMaterial);
+            floor.rotation.x = -Math.PI / 2; // Make horizontal
+            floor.position.set(centerX, 0.005, centerZ); // Place directly on grid surface
+            roomGroup.add(floor);
+
+            // Create wall outline on the floor
+            const outlinePoints = transformedVertices.map(vertex => 
+                new THREE.Vector3(vertex[0], 0.01, vertex[1])
+            );
+            outlinePoints.push(outlinePoints[0].clone());
+
+            const outlineGeometry = new THREE.BufferGeometry().setFromPoints(outlinePoints);
+            const outlineMaterial = new THREE.LineBasicMaterial({ 
+                color: roomColor.clone().multiplyScalar(1.3),
+                linewidth: 4
+            });
+            
+            const roomOutline = new THREE.Line(outlineGeometry, outlineMaterial);
+            roomGroup.add(roomOutline);
+
+            // Create 3D walls around perimeter
+            const wallHeight = 2.5;
+            const wallThickness = 0.08;
+
+            for (let i = 0; i < transformedVertices.length; i++) {
+                const start = transformedVertices[i];
+                const end = transformedVertices[(i + 1) % transformedVertices.length];
+                
+                const wallLength = Math.sqrt(
+                    Math.pow(end[0] - start[0], 2) + Math.pow(end[1] - start[1], 2)
+                );
+                
+                if (wallLength > 0.1) {
+                    const wallGeometry = new THREE.BoxGeometry(wallLength, wallHeight, wallThickness);
+                    const wallMaterial = new THREE.MeshBasicMaterial({ 
+                        color: roomColor.clone().multiplyScalar(0.7),
+                        transparent: true,
+                        opacity: 0.6
+                    });
+                    
+                    const wall = new THREE.Mesh(wallGeometry, wallMaterial);
+                    
+                    const midX = (start[0] + end[0]) / 2;
+                    const midZ = (start[1] + end[1]) / 2;
+                    wall.position.set(midX, wallHeight / 2, midZ);
+                    
+                    const angle = Math.atan2(end[1] - start[1], end[0] - start[0]);
+                    wall.rotation.y = angle;
+                    
+                    roomGroup.add(wall);
+                }
+            }
+
+            // Add room label
+            const roomName = room.signal_characteristics?.name || room.room_id.replace('_', ' ');
+            const transformedCenter = transformVertex(room.center);
+            const label = create3DRoomLabel(roomName, roomColor, transformedCenter);
+            roomGroup.add(label);
+
+            roomBoundariesGroup.add(roomGroup);
+        }
+
+        function create3DWall(boundary, index) {
+            if (boundary.length < 2) return;
+
+            const wallColor = 0x666666; // Gray color for structural walls
+            const wallHeight = 3.0;
+            const wallThickness = 0.2;
+
+            // Transform wall coordinates to match grid system
+            const transformVertex = (v) => {
+                const scaleX = 20 / 16;
+                const scaleZ = 20 / 14;
+                const offsetX = -8;
+                const offsetZ = -7;
+                
+                return [
+                    (v[0] * scaleX) + offsetX,
+                    (v[1] * scaleZ) + offsetZ
+                ];
+            };
+
+            const transformedBoundary = boundary.map(transformVertex);
+
+            // Create wall segments
+            for (let i = 0; i < transformedBoundary.length - 1; i++) {
+                const start = transformedBoundary[i];
+                const end = transformedBoundary[i + 1];
+                
+                const wallLength = Math.sqrt(
+                    Math.pow(end[0] - start[0], 2) + Math.pow(end[1] - start[1], 2)
+                );
+                
+                if (wallLength > 0.1) {
+                    const wallGeometry = new THREE.BoxGeometry(wallLength, wallHeight, wallThickness);
+                    const wallMaterial = new THREE.MeshBasicMaterial({ 
+                        color: wallColor,
+                        transparent: true,
+                        opacity: 0.6
+                    });
+                    
+                    const wall = new THREE.Mesh(wallGeometry, wallMaterial);
+                    
+                    // Position wall
+                    const midX = (start[0] + end[0]) / 2;
+                    const midZ = (start[1] + end[1]) / 2;
+                    wall.position.set(midX, wallHeight / 2, midZ);
+                    
+                    // Rotate wall to align with boundary
+                    const angle = Math.atan2(end[1] - start[1], end[0] - start[0]);
+                    wall.rotation.y = angle;
+                    
+                    roomBoundariesGroup.add(wall);
+                }
+            }
+        }
+
+        function create3DRoomLabel(text, color, position) {
+            // Create text label using canvas texture
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            canvas.width = 512;
+            canvas.height = 128;
+            
+            // Clear canvas
+            context.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Style text
+            context.font = 'bold 36px Arial';
+            context.fillStyle = '#ffffff';
+            context.strokeStyle = '#000000';
+            context.lineWidth = 3;
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            
+            // Draw text with outline
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            context.strokeText(text.toUpperCase(), centerX, centerY);
+            context.fillText(text.toUpperCase(), centerX, centerY);
+
+            // Create sprite from canvas
+            const texture = new THREE.CanvasTexture(canvas);
+            const spriteMaterial = new THREE.SpriteMaterial({ 
+                map: texture,
+                transparent: true
+            });
+            const sprite = new THREE.Sprite(spriteMaterial);
+            sprite.position.set(position[0], 2.0, position[1]);
+            sprite.scale.set(2, 0.5, 1);
+            
+            return sprite;
+        }
+
+        function updateHouseLayoutStatus() {
+            const layoutStatus = document.getElementById('layout-status');
+            const roomsMapped = document.getElementById('rooms-mapped');
+            const coordinateStatus = document.getElementById('coordinate-status');
+            
+            if (houseLayoutData) {
+                layoutStatus.textContent = 'Loaded';
+                layoutStatus.style.color = '#00ff88';
+                roomsMapped.textContent = houseLayoutData.rooms?.length || 0;
+                
+                // Check if coordinates are calibrated
+                if (houseLayoutData.calibration_status?.is_calibrated) {
+                    coordinateStatus.textContent = 'Real-World';
+                    coordinateStatus.style.color = '#00ff88';
+                } else {
+                    coordinateStatus.textContent = 'WiFi Native';
+                    coordinateStatus.style.color = '#ffa500';
+                }
+            } else {
+                layoutStatus.textContent = 'Not Available';
+                layoutStatus.style.color = '#ff4444';
+                roomsMapped.textContent = '0';
+                coordinateStatus.textContent = 'WiFi Native';
+                coordinateStatus.style.color = '#ffa500';
+            }
+        }
+
+        // Start data loop with proper interval
+        function startDataLoop() {
+            console.log('📡 Data loop disabled - room-only mode');
+            
+            // DISABLED: Person detection data fetching (causes flickering)
+            // fetchData();
+            // setInterval(fetchData, 1000);
+            
+            console.log('🏠 Room visualization mode - no person data fetching');
+        }
+
+        // Process received data
+        // Coordinate transformation function to match our grid system
+        function transformPersonCoordinate(position) {
+            // Transform person coordinates to match our 24x24 grid system (-12 to +12)
+            const [x, y, z] = position;
+            
+            // Data shows coordinates: x=1.7-2.1, z=8.7-10.9
+            // Grid system: -12 to +12 (24x24 total)
+            // Center the person data in our grid
+            
+            return [
+                (x - 1.9) * 6.0,  // Center around x=1.9, scale for visibility  
+                y,                // Keep Y (height) as is
+                (z - 9.4) * 6.0   // Center around z=9.4, scale for visibility
+            ];
+        }
+
+        function processData(data) {
+            if (!data || typeof data !== 'object') {
+                console.warn('Invalid data received:', data);
+                return;
+            }
+
+            // Update system info
+            updateSystemInfo(data);
+            
+            // Update persons in 3D scene with coordinate transformation
+            if (data.persons && Array.isArray(data.persons)) {
+                // Transform person coordinates to match our grid system
+                const transformedPersons = data.persons.map(person => {
+                    const transformedPerson = {...person};
+                    
+                    // Transform main position
+                    if (person.position && Array.isArray(person.position)) {
+                        transformedPerson.position = transformPersonCoordinate(person.position);
+                    }
+                    
+                    // Transform skeleton joints
+                    if (person.skeleton && Array.isArray(person.skeleton)) {
+                        transformedPerson.skeleton = person.skeleton.map(joint => 
+                            Array.isArray(joint) ? transformPersonCoordinate(joint) : joint
+                        );
+                    }
+                    
+                    return transformedPerson;
+                });
+                
+                updatePersons(transformedPersons);
+                console.log(`📍 Updated ${transformedPersons.length} persons with transformed coordinates`);
+            }
+            
+            // DISABLED: Activity log updates (causes flickering in room-only mode)
+            // if (data.activity && Array.isArray(data.activity)) {
+            //     updateActivityLog(data.activity);
+            // }
+            
+            lastDataTimestamp = Date.now();
+        }
+
+        // Initialize Three.js scene
+        function initThreeJS() {
+            // Scene setup
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0a0a0a);
+            scene.fog = new THREE.FogExp2(0x0a0a0a, 0.02);
+
+            // Camera setup
+            const aspect = window.innerWidth / (window.innerHeight - 80);
+            camera = new THREE.PerspectiveCamera(75, aspect, 0.1, 1000);
+            camera.position.set(8, 12, 8);
+            camera.lookAt(0, 0, 0);
+
+            // Renderer setup
+            const container = document.getElementById('three-container');
+            renderer = new THREE.WebGLRenderer({ 
+                antialias: true, 
+                alpha: false,
+                powerPreference: 'high-performance'
+            });
+            
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.outputEncoding = THREE.sRGBEncoding;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.2;
+            
+            container.appendChild(renderer.domElement);
+
+            // Controls
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.1;
+            controls.maxPolarAngle = Math.PI / 2.1;
+            controls.minDistance = 3;
+            controls.maxDistance = 50;
+            controls.target.set(0, 1, 0);
+            controls.autoRotate = false;
+            controls.autoRotateSpeed = CONFIG.autoRotateSpeed;
+
+            // Lighting setup
+            setupLighting();
+            
+            // Environment setup
+            createGroundPlane();
+            createRoomBounds();
+            createSignalEffects();
+            
+            // Groups
+            skeletonGroup = new THREE.Group();
+            skeletonGroup.name = 'skeletonGroup';
+            scene.add(skeletonGroup);
+
+            // Start render loop
+            animate();
+        }
+
+        // Setup lighting
+        function setupLighting() {
+            // Ambient light
+            const ambientLight = new THREE.AmbientLight(0x404040, 0.3);
+            scene.add(ambientLight);
+
+            // Main directional light
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(15, 20, 10);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.mapSize.width = 2048;
+            directionalLight.shadow.mapSize.height = 2048;
+            directionalLight.shadow.camera.near = 0.1;
+            directionalLight.shadow.camera.far = 50;
+            directionalLight.shadow.camera.left = -15;
+            directionalLight.shadow.camera.right = 15;
+            directionalLight.shadow.camera.top = 15;
+            directionalLight.shadow.camera.bottom = -15;
+            directionalLight.shadow.bias = -0.0001;
+            scene.add(directionalLight);
+
+            // Accent lights
+            const accent1 = new THREE.PointLight(0x00ff88, 0.4, 20);
+            accent1.position.set(-8, 5, -8);
+            scene.add(accent1);
+
+            const accent2 = new THREE.PointLight(0x0099ff, 0.4, 20);
+            accent2.position.set(8, 5, 8);
+            scene.add(accent2);
+        }
+
+        // Create ground plane
+        function createGroundPlane() {
+            const geometry = new THREE.PlaneGeometry(24, 24, 48, 48);
+            const material = new THREE.MeshLambertMaterial({
+                color: 0x1a1a1a,
+                transparent: true,
+                opacity: 0.9
+            });
+
+            groundPlane = new THREE.Mesh(geometry, material);
+            groundPlane.rotation.x = -Math.PI / 2;
+            groundPlane.position.y = 0;
+            groundPlane.receiveShadow = true;
+            groundPlane.name = 'groundPlane';
+            scene.add(groundPlane);
+
+            // Enhanced grid
+            const gridHelper = new THREE.GridHelper(24, 24, 0x00ff88, 0x333333);
+            gridHelper.position.y = 0.001;
+            gridHelper.name = 'gridHelper';
+            scene.add(gridHelper);
+
+            // Center marker
+            const centerGeometry = new THREE.RingGeometry(0.5, 0.6, 16);
+            const centerMaterial = new THREE.MeshBasicMaterial({ 
+                color: 0x00ff88, 
+                transparent: true, 
+                opacity: 0.8 
+            });
+            const centerMarker = new THREE.Mesh(centerGeometry, centerMaterial);
+            centerMarker.rotation.x = -Math.PI / 2;
+            centerMarker.position.y = 0.002;
+            centerMarker.name = 'centerMarker';
+            scene.add(centerMarker);
+        }
+
+        // Create room boundaries
+        function createRoomBounds() {
+            roomBounds = new THREE.Group();
+            roomBounds.name = 'roomBounds';
+
+            const material = new THREE.LineBasicMaterial({ 
+                color: 0x00ff88, 
+                transparent: true, 
+                opacity: 0.6,
+                linewidth: 2
+            });
+
+            // Room dimensions from config (-2 to 2 meters, 0 to 3 meters height)
+            const corners = [
+                // Floor outline
+                [-2, 0, -2], [2, 0, -2], [2, 0, 2], [-2, 0, 2], [-2, 0, -2],
+                // Ceiling outline  
+                [-2, 3, -2], [2, 3, -2], [2, 3, 2], [-2, 3, 2], [-2, 3, -2]
+            ];
+
+            // Vertical connections
+            const verticals = [
+                [[-2, 0, -2], [-2, 3, -2]],
+                [[2, 0, -2], [2, 3, -2]],
+                [[2, 0, 2], [2, 3, 2]],
+                [[-2, 0, 2], [-2, 3, 2]]
+            ];
+
+            // Create floor and ceiling outlines
+            const floorPoints = corners.slice(0, 5).map(p => new THREE.Vector3(...p));
+            const floorGeometry = new THREE.BufferGeometry().setFromPoints(floorPoints);
+            roomBounds.add(new THREE.Line(floorGeometry, material));
+
+            const ceilingPoints = corners.slice(5, 10).map(p => new THREE.Vector3(...p));
+            const ceilingGeometry = new THREE.BufferGeometry().setFromPoints(ceilingPoints);
+            roomBounds.add(new THREE.Line(ceilingGeometry, material));
+
+            // Create vertical lines
+            verticals.forEach(([start, end]) => {
+                const points = [new THREE.Vector3(...start), new THREE.Vector3(...end)];
+                const geometry = new THREE.BufferGeometry().setFromPoints(points);
+                roomBounds.add(new THREE.Line(geometry, material));
+            });
+
+            scene.add(roomBounds);
+        }
+
+        // Create signal effects
+        function createSignalEffects() {
+            signalEffects = [];
+            // Signal effects will be created dynamically based on detections
+        }
+
+        // Create person mesh with enhanced visuals
+        function createPersonMesh(person) {
+            const group = new THREE.Group();
+            group.name = `person-${person.id}`;
+
+            // Person body (cylinder - compatible alternative to capsule)
+            const bodyGeometry = new THREE.CylinderGeometry(0.25, 0.25, 1.6, 16);
+            const hue = (person.id * 0.618034) % 1; // Golden ratio for color distribution
+            const color = new THREE.Color().setHSL(hue, 0.8, 0.6);
+            
+            const bodyMaterial = new THREE.MeshPhongMaterial({
+                color: color,
+                transparent: true,
+                opacity: 0.8,
+                shininess: 30
+            });
+
+            const bodyMesh = new THREE.Mesh(bodyGeometry, bodyMaterial);
+            bodyMesh.position.y = 0.8;
+            bodyMesh.castShadow = true;
+            bodyMesh.receiveShadow = true;
+            group.add(bodyMesh);
+
+            // Confidence ring
+            const ringGeometry = new THREE.RingGeometry(0.4, 0.5, 16);
+            const ringMaterial = new THREE.MeshBasicMaterial({
+                color: getConfidenceColor(person.confidence),
+                transparent: true,
+                opacity: 0.6,
+                side: THREE.DoubleSide
+            });
+            const confidenceRing = new THREE.Mesh(ringGeometry, ringMaterial);
+            confidenceRing.rotation.x = -Math.PI / 2;
+            confidenceRing.position.y = 0.01;
+            group.add(confidenceRing);
+
+            // Enhanced ID label
+            const label = createPersonLabel(person);
+            group.add(label);
+
+            // Detection pulse effect
+            const pulseGeometry = new THREE.RingGeometry(0.3, 0.6, 16);
+            const pulseMaterial = new THREE.MeshBasicMaterial({
+                color: 0x00ff88,
+                transparent: true,
+                opacity: 0.3
+            });
+            const pulse = new THREE.Mesh(pulseGeometry, pulseMaterial);
+            pulse.rotation.x = -Math.PI / 2;
+            pulse.position.y = 0.005;
+            pulse.scale.set(0.1, 0.1, 0.1);
+            group.add(pulse);
+
+            // Animate pulse
+            animatePulse(pulse);
+
+            // Add skeleton if enabled and available
+            if (person.skeleton && document.getElementById('show-skeletons').checked) {
+                const skeletonMesh = createAdvancedSkeleton(person.skeleton, color);
+                group.add(skeletonMesh);
+            }
+
+            return group;
+        }
+
+        // Create enhanced person label
+        function createPersonLabel(person) {
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            canvas.width = 256;
+            canvas.height = 128;
+
+            // Background
+            context.fillStyle = 'rgba(0, 0, 0, 0.8)';
+            context.roundRect(10, 10, 236, 108, 15);
+            context.fill();
+
+            // Border
+            context.strokeStyle = '#00ff88';
+            context.lineWidth = 2;
+            context.roundRect(10, 10, 236, 108, 15);
+            context.stroke();
+
+            // Person ID
+            context.fillStyle = '#00ff88';
+            context.font = 'bold 32px Inter, Arial';
+            context.textAlign = 'center';
+            context.fillText(`Person #${person.id}`, 128, 50);
+
+            // Confidence
+            context.fillStyle = '#ffffff';
+            context.font = '20px Inter, Arial';
+            context.fillText(`${person.confidence.toFixed(1)}% confidence`, 128, 80);
+
+            // Signal strength
+            context.fillStyle = '#aaaaaa';
+            context.font = '16px Inter, Arial';
+            context.fillText(`Signal: ${person.signal_strength?.toFixed(1) || 0} dBm`, 128, 100);
+
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.needsUpdate = true;
+
+            const labelMaterial = new THREE.SpriteMaterial({ 
+                map: texture, 
+                transparent: true,
+                alphaTest: 0.1
+            });
+            const label = new THREE.Sprite(labelMaterial);
+            label.position.y = 3;
+            label.scale.set(2, 1, 1);
+            label.name = 'label';
+
+            return label;
+        }
+
+        // Create advanced skeleton visualization
+        function createAdvancedSkeleton(skeleton, color) {
+            const group = new THREE.Group();
+            group.name = 'skeleton';
+
+            // Joint spheres
+            const jointGeometry = new THREE.SphereGeometry(0.03, 8, 8);
+            const jointMaterial = new THREE.MeshBasicMaterial({ color: color });
+
+            skeleton.forEach((joint, index) => {
+                const sphere = new THREE.Mesh(jointGeometry, jointMaterial);
+                sphere.position.set(joint[0], joint[1], joint[2]);
+                group.add(sphere);
+            });
+
+            // Bone connections with proper skeleton topology
+            const connections = [
+                // Head and spine
+                [0, 1], [1, 2],
+                // Left arm
+                [2, 3], [3, 4], [4, 5], [5, 6],
+                // Right arm  
+                [2, 7], [7, 8], [8, 9], [9, 10],
+                // Spine to hips
+                [1, 11], [11, 12],
+                // Left leg
+                [11, 13], [13, 14], [14, 15], [15, 16],
+                // Right leg
+                [12, 17], [17, 18], [18, 19], [19, 20],
+                // Additional connections for stability
+                [11, 12], [3, 7]
+            ];
+
+            const lineMaterial = new THREE.LineBasicMaterial({ 
+                color: color, 
+                transparent: true, 
+                opacity: 0.8 
+            });
+
+            connections.forEach(([start, end]) => {
+                if (start < skeleton.length && end < skeleton.length) {
+                    const points = [
+                        new THREE.Vector3(...skeleton[start]),
+                        new THREE.Vector3(...skeleton[end])
+                    ];
+                    const geometry = new THREE.BufferGeometry().setFromPoints(points);
+                    const line = new THREE.Line(geometry, lineMaterial);
+                    group.add(line);
+                }
+            });
+
+            return group;
+        }
+
+        // Animation functions
+        function animatePulse(pulse) {
+            const animate = () => {
+                if (pulse && pulse.parent) {
+                    pulse.scale.setScalar(0.1 + Math.sin(Date.now() * 0.005) * 0.05);
+                    pulse.material.opacity = 0.2 + Math.sin(Date.now() * 0.005) * 0.1;
+                    requestAnimationFrame(animate);
+                }
+            };
+            animate();
+        }
+
+        // Update visualization with new data
+        function updateVisualization(data) {
+            try {
+                if (!data || !data.persons) {
+                    console.warn('Invalid data received');
+                    return;
+                }
+
+                const currentPersonIds = new Set(data.persons.map(p => p.id.toString()));
+
+                // Remove persons no longer present
+                Object.keys(personMeshes).forEach(id => {
+                    if (!currentPersonIds.has(id)) {
+                        const mesh = personMeshes[id];
+                        if (mesh) {
+                            skeletonGroup.remove(mesh);
+                            disposeMesh(mesh);
+                            delete personMeshes[id];
+                        }
+                    }
+                });
+
+                // Update/create person meshes
+                data.persons.forEach(person => {
+                    const id = person.id.toString();
+                    
+                    if (personMeshes[id]) {
+                        // Update existing person
+                        updatePersonMesh(personMeshes[id], person);
+                    } else {
+                        // Create new person
+                        const mesh = createPersonMesh(person);
+                        mesh.position.set(
+                            person.position[0],
+                            0,
+                            person.position[2]
+                        );
+                        personMeshes[id] = mesh;
+                        skeletonGroup.add(mesh);
+                        
+                        // Add appearance effect
+                        addAppearanceEffect(mesh.position);
+                    }
+                });
+
+                // Update UI elements
+                updateUI(data);
+                updateHUD(data);
+                
+                // Update connection status
+                updateConnectionStatus(true);
+                lastDataTimestamp = Date.now();
+
+            } catch (error) {
+                console.error('Error updating visualization:', error);
+            }
+        }
+
+        // Update existing person mesh
+        function updatePersonMesh(mesh, person) {
+            // Update position with smooth interpolation
+            const targetPosition = new THREE.Vector3(
+                person.position[0],
+                0,
+                person.position[2]
+            );
+            
+            mesh.position.lerp(targetPosition, 0.1);
+
+            // Update confidence ring color
+            const ring = mesh.getObjectByName ? mesh.children.find(child => 
+                child.geometry instanceof THREE.RingGeometry
+            ) : null;
+            
+            if (ring && ring.material) {
+                ring.material.color.setHex(getConfidenceColor(person.confidence));
+            }
+
+            // Update skeleton if present
+            const skeleton = mesh.getObjectByName ? mesh.getObjectByName('skeleton') : null;
+            if (skeleton && person.skeleton && document.getElementById('show-skeletons').checked) {
+                updateSkeletonMesh(skeleton, person.skeleton);
+            }
+        }
+
+        // Update skeleton mesh
+        function updateSkeletonMesh(skeletonMesh, skeletonData) {
+            const spheres = skeletonMesh.children.filter(child => 
+                child.geometry instanceof THREE.SphereGeometry
+            );
+            
+            spheres.forEach((sphere, index) => {
+                if (index < skeletonData.length) {
+                    const targetPos = new THREE.Vector3(...skeletonData[index]);
+                    sphere.position.lerp(targetPos, 0.3);
+                }
+            });
+        }
+
+        // Add visual effect for person appearance
+        function addAppearanceEffect(position) {
+            const geometry = new THREE.RingGeometry(0.1, 2, 16);
+            const material = new THREE.MeshBasicMaterial({
+                color: 0x00ff88,
+                transparent: true,
+                opacity: 0.8
+            });
+            
+            const effect = new THREE.Mesh(geometry, material);
+            effect.position.copy(position);
+            effect.position.y = 0.01;
+            effect.rotation.x = -Math.PI / 2;
+            scene.add(effect);
+
+            // Animate effect
+            let scale = 0.1;
+            const animate = () => {
+                scale += 0.05;
+                effect.scale.setScalar(scale);
+                effect.material.opacity = Math.max(0, 0.8 - scale * 0.4);
+                
+                if (scale < 2) {
+                    requestAnimationFrame(animate);
+                } else {
+                    scene.remove(effect);
+                    disposeMesh(effect);
+                }
+            };
+            animate();
+        }
+
+        // Get color based on confidence level
+        function getConfidenceColor(confidence) {
+            if (confidence >= 90) return 0x00ff88;      // Green - high confidence
+            if (confidence >= 75) return 0xffaa00;      // Orange - medium confidence  
+            if (confidence >= 60) return 0xff6600;      // Orange-red - low confidence
+            return 0xff4444;                            // Red - very low confidence
+        }
+
+        // Update UI elements
+        function updateUI(data) {
+            try {
+                // Header stats
+                document.getElementById('header-fps').textContent = Math.round(data.fps || 0);
+                document.getElementById('header-persons').textContent = data.persons?.length || 0;
+                document.getElementById('header-signal').textContent = `${Math.round(data.signal_strength || 0)} dBm`;
+                
+                if (data.metrics?.performance?.uptime) {
+                    const uptime = Math.round(data.metrics.performance.uptime);
+                    document.getElementById('header-uptime').textContent = formatUptime(uptime);
+                }
+
+                // DISABLED: Activity log updates (causes flickering in room-only mode)
+                // updateActivityLog(data.activity);
+
+            } catch (error) {
+                console.error('Error updating UI:', error);
+            }
+        }
+
+        // Update HUD panels
+        function updateHUD(data) {
+            try {
+                if (data.system_metrics) {
+                    document.getElementById('cpu-usage').textContent = 
+                        `${Math.round(data.system_metrics.cpu_usage || 0)}%`;
+                    document.getElementById('memory-usage').textContent = 
+                        `${Math.round(data.system_metrics.memory_usage || 0)}%`;
+                }
+
+                if (data.metrics?.performance?.processing_time) {
+                    document.getElementById('processing-time').textContent = 
+                        `${Math.round(data.metrics.performance.processing_time)}ms`;
+                }
+
+                if (data.metrics?.environment) {
+                    document.getElementById('signal-variance').textContent = 
+                        (data.metrics.environment.signal_variance || 0).toFixed(3);
+                }
+
+                if (data.environmental_analysis) {
+                    document.getElementById('channel-quality').textContent = 
+                        data.environmental_analysis.channel_quality || 'UNKNOWN';
+                    document.getElementById('snr-db').textContent = 
+                        `${Math.round(data.environmental_analysis.snr_db || 0)} dB`;
+                }
+
+                if (data.detection_analytics) {
+                    document.getElementById('avg-confidence').textContent = 
+                        `${Math.round(data.detection_analytics.average_confidence || 0)}%`;
+                    document.getElementById('tracking-stability').textContent = 
+                        `${Math.round((data.detection_analytics.tracking_stability || 0) * 100)}%`;
+                    document.getElementById('detection-range').textContent = 
+                        `${(data.detection_analytics.detection_range_m || 0).toFixed(1)}m`;
+                }
+
+            } catch (error) {
+                console.error('Error updating HUD:', error);
+            }
+        }
+
+        // Update activity log with new events
+        function updateActivityLog(activities) {
+            if (!activities || !Array.isArray(activities)) return;
+
+            const activityLog = document.getElementById('activity-log');
+            const activityStats = document.getElementById('activity-stats');
+            
+            // Add new activities to buffer
+            activities.forEach(activity => {
+                if (!activityBuffer.find(a => 
+                    a.timestamp === activity.timestamp && a.message === activity.message
+                )) {
+                    activityBuffer.unshift({
+                        ...activity,
+                        id: Date.now() + Math.random(),
+                        createdAt: Date.now()
+                    });
+                }
+            });
+
+            // Limit buffer size
+            activityBuffer = activityBuffer.slice(0, maxActivityItems);
+
+            // Update stats
+            activityStats.textContent = `${activityBuffer.length} events`;
+
+            // Render activity items
+            activityLog.innerHTML = activityBuffer.map(activity => {
+                const confidence = extractConfidence(activity.message);
+                const confidenceClass = getConfidenceClass(confidence);
+                const icon = getActivityIcon(activity.message);
+                
+                return `
+                    <div class="activity-item fade-in">
+                        <div class="activity-icon">
+                            <i class="fas ${icon}"></i>
+                        </div>
+                        <div class="activity-content">
+                            <div class="activity-message">
+                                ${activity.message}
+                                ${confidence ? `<span class="confidence-badge ${confidenceClass}">${confidence}%</span>` : ''}
+                            </div>
+                            <div class="activity-timestamp">${activity.timestamp}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Extract confidence percentage from message
+        function extractConfidence(message) {
+            const match = message.match(/(\d+(?:\.\d+)?)\% confidence/);
+            return match ? parseFloat(match[1]) : null;
+        }
+
+        // Get confidence CSS class
+        function getConfidenceClass(confidence) {
+            if (!confidence) return '';
+            if (confidence >= 85) return 'confidence-high';
+            if (confidence >= 70) return 'confidence-medium';
+            return 'confidence-low';
+        }
+
+        // Get activity icon
+        function getActivityIcon(message) {
+            if (message.includes('detected')) return 'fa-user';
+            if (message.includes('lost') || message.includes('disconnected')) return 'fa-user-times';
+            if (message.includes('connected') || message.includes('started')) return 'fa-play';
+            return 'fa-info';
+        }
+
+        // Format uptime
+        function formatUptime(seconds) {
+            const hours = Math.floor(seconds / 3600);
+            const minutes = Math.floor((seconds % 3600) / 60);
+            const secs = seconds % 60;
+            
+            if (hours > 0) {
+                return `${hours}h ${minutes}m`;
+            } else if (minutes > 0) {
+                return `${minutes}m ${secs}s`;
+            } else {
+                return `${secs}s`;
+            }
+        }
+
+        // Update connection status
+        function updateConnectionStatus(connected) {
+            const statusElement = document.getElementById('connection-status');
+            const dot = statusElement.querySelector('.status-dot');
+            
+            isConnected = connected;
+            
+            if (connected) {
+                statusElement.innerHTML = '<div class="status-dot"></div><span>Connected</span>';
+                statusElement.style.background = 'rgba(0, 255, 136, 0.1)';
+                statusElement.style.borderColor = 'var(--primary-color)';
+                connectionAttempts = 0;
+            } else {
+                statusElement.innerHTML = '<div class="status-dot" style="background: var(--error-color);"></div><span>Disconnected</span>';
+                statusElement.style.background = 'rgba(255, 68, 68, 0.1)';
+                statusElement.style.borderColor = 'var(--error-color)';
+            }
+        }
+
+        // Enhanced Camera Control Functions
+        function setCameraPreset(preset) {
+            smoothTransition = true;
+            
+            switch(preset) {
+                case 'top':
+                    animateCameraTo(new THREE.Vector3(0, 25, 0), new THREE.Vector3(0, 0, 0));
+                    break;
+                case 'side':
+                    animateCameraTo(new THREE.Vector3(25, 5, 0), new THREE.Vector3(0, 0, 0));
+                    break;
+                case 'iso':
+                    animateCameraTo(new THREE.Vector3(15, 15, 15), new THREE.Vector3(0, 0, 0));
+                    break;
+                case 'free':
+                    animateCameraTo(new THREE.Vector3(8, 12, 8), new THREE.Vector3(0, 1, 0));
+                    break;
+            }
+        }
+
+        function animateCameraTo(targetPos, targetLookAt, duration = 1000) {
+            const startPos = camera.position.clone();
+            const startLookAt = controls.target.clone();
+            const startTime = performance.now();
+
+            function animate() {
+                const elapsed = performance.now() - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                
+                // Smooth easing function
+                const eased = 1 - Math.pow(1 - progress, 3);
+
+                // Interpolate position
+                camera.position.lerpVectors(startPos, targetPos, eased);
+                controls.target.lerpVectors(startLookAt, targetLookAt, eased);
+                
+                controls.update();
+
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    smoothTransition = false;
+                }
+            }
+            
+            animate();
+        }
+
+        function startMovement(direction) {
+            if (isMoving) return;
+            isMoving = true;
+            
+            movementInterval = setInterval(() => {
+                moveCamera(direction);
+            }, 16); // 60fps
+        }
+
+        function stopMovement() {
+            isMoving = false;
+            if (movementInterval) {
+                clearInterval(movementInterval);
+                movementInterval = null;
+            }
+        }
+
+        function moveCamera(direction) {
+            if (!camera || !controls) return;
+
+            const forward = new THREE.Vector3();
+            const right = new THREE.Vector3();
+            
+            camera.getWorldDirection(forward);
+            right.crossVectors(forward, camera.up).normalize();
+
+            switch(direction) {
+                case 'forward':
+                    camera.position.add(forward.multiplyScalar(movementSpeed));
+                    controls.target.add(forward.multiplyScalar(movementSpeed));
+                    break;
+                case 'back':
+                    camera.position.sub(forward.multiplyScalar(movementSpeed));
+                    controls.target.sub(forward.multiplyScalar(movementSpeed));
+                    break;
+                case 'left':
+                    camera.position.sub(right.multiplyScalar(movementSpeed));
+                    controls.target.sub(right.multiplyScalar(movementSpeed));
+                    break;
+                case 'right':
+                    camera.position.add(right.multiplyScalar(movementSpeed));
+                    controls.target.add(right.multiplyScalar(movementSpeed));
+                    break;
+            }
+            
+            controls.update();
+            updateGridCoordinates();
+        }
+
+        function centerCamera() {
+            animateCameraTo(new THREE.Vector3(8, 12, 8), new THREE.Vector3(0, 0, 0));
+        }
+
+        function zoomCamera(factor) {
+            const direction = new THREE.Vector3();
+            direction.subVectors(controls.target, camera.position).normalize();
+            
+            const distance = camera.position.distanceTo(controls.target);
+            const newDistance = Math.max(2, Math.min(50, distance * factor));
+            
+            const newPosition = controls.target.clone().sub(direction.multiplyScalar(newDistance));
+            animateCameraTo(newPosition, controls.target, 500);
+        }
+
+        function resetZoom() {
+            animateCameraTo(new THREE.Vector3(8, 12, 8), new THREE.Vector3(0, 0, 0));
+        }
+
+        function updateGridCoordinates() {
+            if (!camera) return;
+            
+            const coords = document.getElementById('grid-coordinates');
+            if (coords) {
+                const pos = camera.position;
+                coords.textContent = `X: ${pos.x.toFixed(1)} | Y: ${pos.y.toFixed(1)} | Z: ${pos.z.toFixed(1)}`;
+            }
+        }
+
+        function initMinimap() {
+            const minimapCanvas = document.getElementById('minimap-canvas');
+            if (!minimapCanvas) return;
+
+            minimapRenderer = new THREE.WebGLRenderer({ canvas: minimapCanvas, alpha: true });
+            minimapRenderer.setSize(150, 150);
+            minimapRenderer.setClearColor(0x000000, 0.3);
+
+            minimapScene = new THREE.Scene();
+            minimapCamera = new THREE.OrthographicCamera(-15, 15, 15, -15, 1, 100);
+            minimapCamera.position.set(0, 20, 0);
+            minimapCamera.lookAt(0, 0, 0);
+
+            // Add grid to minimap
+            const minimapGrid = new THREE.GridHelper(24, 24, 0x00ff88, 0x333333);
+            minimapGrid.position.y = 0;
+            minimapScene.add(minimapGrid);
+
+            // Add camera indicator
+            const cameraIndicator = new THREE.Mesh(
+                new THREE.ConeGeometry(0.5, 1, 4),
+                new THREE.MeshBasicMaterial({ color: 0xff4444 })
+            );
+            cameraIndicator.name = 'cameraIndicator';
+            minimapScene.add(cameraIndicator);
+        }
+
+        function updateMinimap() {
+            if (!minimapRenderer || !minimapScene || !minimapCamera) return;
+
+            // Update camera indicator position
+            const indicator = minimapScene.getObjectByName('cameraIndicator');
+            if (indicator && camera) {
+                indicator.position.copy(camera.position);
+                indicator.position.y = 0.5;
+                
+                // Rotate to show camera direction
+                const direction = new THREE.Vector3();
+                camera.getWorldDirection(direction);
+                indicator.rotation.y = Math.atan2(direction.x, direction.z);
+            }
+
+            minimapRenderer.render(minimapScene, minimapCamera);
+        }
+
+        // Keyboard Controls
+        function handleKeyDown(event) {
+            keyStates[event.code] = true;
+            
+            switch(event.code) {
+                case 'KeyW':
+                case 'ArrowUp':
+                    startMovement('forward');
+                    event.preventDefault();
+                    break;
+                case 'KeyS':
+                case 'ArrowDown':
+                    startMovement('back');
+                    event.preventDefault();
+                    break;
+                case 'KeyA':
+                case 'ArrowLeft':
+                    startMovement('left');
+                    event.preventDefault();
+                    break;
+                case 'KeyD':
+                case 'ArrowRight':
+                    startMovement('right');
+                    event.preventDefault();
+                    break;
+                case 'Space':
+                    centerCamera();
+                    event.preventDefault();
+                    break;
+                case 'KeyR':
+                    zoomCamera(0.8);
+                    event.preventDefault();
+                    break;
+                case 'KeyF':
+                    zoomCamera(1.2);
+                    event.preventDefault();
+                    break;
+            }
+        }
+
+        function handleKeyUp(event) {
+            keyStates[event.code] = false;
+            
+            switch(event.code) {
+                case 'KeyW':
+                case 'ArrowUp':
+                case 'KeyS':
+                case 'ArrowDown':
+                case 'KeyA':
+                case 'ArrowLeft':
+                case 'KeyD':
+                case 'ArrowRight':
+                    stopMovement();
+                    break;
+            }
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            // Window resize
+            window.addEventListener('resize', onWindowResize);
+
+            // Keyboard controls
+            document.addEventListener('keydown', handleKeyDown);
+            document.addEventListener('keyup', handleKeyUp);
+
+            // Visibility change (pause when tab not visible)
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden) {
+                    // Reduce update frequency when tab is hidden
+                    console.log('Tab hidden - reducing update frequency');
+                } else {
+                    // Resume normal operation and force immediate data fetch
+                    console.log('Tab visible - resuming normal operation');
+                    connectionAttempts = 0;
+                    fetchData();
+                }
+            });
+
+            // Error handling
+            window.addEventListener('error', (event) => {
+                console.error('Global error:', event.error);
+            });
+
+            // Connection monitoring
+            setInterval(checkConnection, 5000);
+        }
+
+        // Setup control handlers
+        function setupControls() {
+            // Auto rotate toggle
+            document.getElementById('auto-rotate').addEventListener('change', (e) => {
+                controls.autoRotate = e.target.checked;
+            });
+
+            // Show skeletons toggle
+            document.getElementById('show-skeletons').addEventListener('change', (e) => {
+                Object.values(personMeshes).forEach(mesh => {
+                    const skeleton = mesh.getObjectByName('skeleton');
+                    if (skeleton) {
+                        skeleton.visible = e.target.checked;
+                    }
+                });
+            });
+
+            // Show ground toggle
+            document.getElementById('show-ground').addEventListener('change', (e) => {
+                if (groundPlane) groundPlane.visible = e.target.checked;
+                const grid = scene.getObjectByName('gridHelper');
+                if (grid) grid.visible = e.target.checked;
+                const center = scene.getObjectByName('centerMarker');
+                if (center) center.visible = e.target.checked;
+            });
+
+            // Show room bounds toggle
+            document.getElementById('show-room').addEventListener('change', (e) => {
+                if (roomBounds) roomBounds.visible = e.target.checked;
+            });
+
+            // House layout toggle
+            document.getElementById('show-house-layout').addEventListener('change', (e) => {
+                if (roomBoundariesGroup) roomBoundariesGroup.visible = e.target.checked;
+            });
+
+            // Signal effects toggle
+            document.getElementById('signal-effects').addEventListener('change', (e) => {
+                // Toggle signal effects visibility
+                signalEffects.forEach(effect => {
+                    if (effect.visible !== undefined) {
+                        effect.visible = e.target.checked;
+                    }
+                });
+            });
+        }
+
+        // Main animation loop
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const startTime = performance.now();
+
+            try {
+                // Update controls
+                if (controls) {
+                    controls.update();
+                }
+
+                // Update auto-rotate speed based on activity
+                if (controls && controls.autoRotate) {
+                    const activityLevel = Object.keys(personMeshes).length;
+                    controls.autoRotateSpeed = CONFIG.autoRotateSpeed * (1 + activityLevel * 0.1);
+                }
+
+                // Render scene
+                if (renderer && scene && camera) {
+                    renderer.render(scene, camera);
+                }
+
+                // Update render stats
+                const renderTime = performance.now() - startTime;
+                renderStats.renderTime = renderTime;
+                renderStats.objects = scene.children.length;
+
+                // Update performance indicator
+                updatePerformanceIndicator();
+
+                // Update camera-related UI elements
+                updateGridCoordinates();
+                updateMinimap();
+
+            } catch (error) {
+                console.error('Animation loop error:', error);
+            }
+        }
+
+        // Update performance indicator
+        function updatePerformanceIndicator() {
+            const renderStatsElement = document.getElementById('render-stats');
+            if (renderStatsElement) {
+                const triangles = renderer.info.render.triangles || 0;
+                renderStatsElement.textContent = 
+                    `Render: ${renderStats.renderTime.toFixed(1)}ms | Objects: ${renderStats.objects} | Triangles: ${triangles}`;
+            }
+        }
+
+        // Handle window resize
+        function onWindowResize() {
+            try {
+                const container = document.getElementById('three-container');
+                if (!container || !camera || !renderer) return;
+
+                const width = container.clientWidth;
+                const height = container.clientHeight;
+
+                camera.aspect = width / height;
+                camera.updateProjectionMatrix();
+                renderer.setSize(width, height);
+
+            } catch (error) {
+                console.error('Resize error:', error);
+            }
+        }
+
+        // Data fetching and connection management
+        async function fetchData() {
+            try {
+                const controller = new AbortController();
+                const timeout = setTimeout(() => controller.abort(), CONFIG.connectionTimeout);
+
+                const response = await fetch('./data.json', {
+                    signal: controller.signal,
+                    cache: 'no-cache',
+                    headers: {
+                        'Cache-Control': 'no-cache',
+                        'Pragma': 'no-cache'
+                    }
+                });
+
+                clearTimeout(timeout);
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                // Parse JSON with retry logic for race condition handling
+                let data;
+                try {
+                    const responseText = await response.text();
+                    data = JSON.parse(responseText);
+                } catch (parseError) {
+                    // Handle JSON parse errors due to file being written while reading
+                    if (parseError.name === 'SyntaxError') {
+                        throw new Error('JSON_PARSE_ERROR: File likely being written during read');
+                    }
+                    throw parseError;
+                }
+                
+                updateVisualization(data);
+                
+                // Reset connection attempts on successful fetch
+                connectionAttempts = 0;
+                updateConnectionStatus(true);
+                
+                // Clear any error messages on successful connection
+                const errorElement = document.getElementById('error-display');
+                if (errorElement) {
+                    errorElement.style.display = 'none';
+                }
+
+            } catch (error) {
+                console.warn('Data fetch error:', error.name, error.message);
+                
+                connectionAttempts++;
+                updateConnectionStatus(false);
+
+                // Only show error after multiple failed attempts
+                if (connectionAttempts >= 5) {
+                    showError('Connection Error', `Unable to fetch data from server (attempt ${connectionAttempts}). Retrying...`);
+                }
+            }
+        }
+
+        // Start data fetching loop with better error recovery
+        function startDataLoop() {
+            let fetchInterval;
+            
+            const fetchLoop = async () => {
+                await fetchData();
+                
+                // Adaptive refresh rate: faster when connected, slower when having issues
+                const delay = isConnected ? 150 : Math.min(2000, 500 + (connectionAttempts * 200));
+                
+                // Clear existing timeout and set new one
+                if (fetchInterval) clearTimeout(fetchInterval);
+                fetchInterval = setTimeout(fetchLoop, delay);
+            };
+
+            // Start the loop
+            fetchLoop();
+            
+            // Return cleanup function
+            return () => {
+                if (fetchInterval) clearTimeout(fetchInterval);
+            };
+        }
+
+        // Check connection health
+        function checkConnection() {
+            const timeSinceLastData = Date.now() - lastDataTimestamp;
+            
+            if (timeSinceLastData > 10000 && isConnected) {
+                updateConnectionStatus(false);
+                console.warn('Connection timeout detected');
+            }
+        }
+
+        // Show error overlay
+        function showError(title, message) {
+            const errorOverlay = document.getElementById('error-overlay');
+            const errorTitle = errorOverlay.querySelector('.error-title');
+            const errorMessage = document.getElementById('error-message');
+            
+            errorTitle.textContent = title;
+            errorMessage.textContent = message;
+            errorOverlay.style.display = 'block';
+        }
+
+        // Hide error overlay
+        function hideError() {
+            document.getElementById('error-overlay').style.display = 'none';
+        }
+
+        // Reconnection handler
+        function reconnect() {
+            hideError();
+            connectionAttempts = 0;
+            updateConnectionStatus(false);
+            fetchData();
+        }
+
+        // Cleanup mesh to prevent memory leaks
+        function disposeMesh(mesh) {
+            if (!mesh) return;
+
+            mesh.traverse((child) => {
+                if (child.geometry) {
+                    child.geometry.dispose();
+                }
+                if (child.material) {
+                    if (Array.isArray(child.material)) {
+                        child.material.forEach(material => material.dispose());
+                    } else {
+                        child.material.dispose();
+                    }
+                }
+                if (child.texture) {
+                    child.texture.dispose();
+                }
+            });
+        }
+
+        // Initialize application when page loads
+        window.addEventListener('load', () => {
+            console.log('🎯 WiFi-3D-Fusion Pro starting...');
+            init();
+        });
+
+        // Global error handler
+        window.addEventListener('unhandledrejection', (event) => {
+            console.error('Unhandled promise rejection:', event.reason);
+            event.preventDefault();
+        });
+
+        // Add to global scope for debugging
+        window.wifiVisualization = {
+            scene,
+            camera,
+            renderer,
+            controls,
+            personMeshes,
+            renderStats,
+            CONFIG,
+            reconnect,
+            showError,
+            hideError
+        };
+    </script>
+</body>
+</html>
