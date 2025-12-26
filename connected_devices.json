@@ -1,0 +1,147 @@
+{
+  "timestamp": 1766729695.540413,
+  "scan_time": "2025-12-26T00:14:55.540420",
+  "devices": [
+    {
+      "ip": "10.0.0.109",
+      "mac": "ca:65:9f:d9:25:4f",
+      "hostname": "device-109",
+      "device_type": "unknown",
+      "signal_strength": -80.0,
+      "last_seen": 1766729692.345292,
+      "room_assignment": "unknown",
+      "estimated_position": [
+        12.0,
+        1.0,
+        5.0
+      ]
+    },
+    {
+      "ip": "10.0.0.154",
+      "mac": "ac:bc:b5:d3:1c:4a",
+      "hostname": "device-154",
+      "device_type": "unknown",
+      "signal_strength": -80.0,
+      "last_seen": 1766729692.345292,
+      "room_assignment": "unknown",
+      "estimated_position": [
+        12.0,
+        1.0,
+        5.0
+      ]
+    },
+    {
+      "ip": "10.0.0.139",
+      "mac": "3e:a0:cd:60:e2:4e",
+      "hostname": "device-139",
+      "device_type": "unknown",
+      "signal_strength": -70.0,
+      "last_seen": 1766729692.345292,
+      "room_assignment": "unknown",
+      "estimated_position": [
+        12.0,
+        1.0,
+        5.0
+      ]
+    },
+    {
+      "ip": "10.0.0.128",
+      "mac": "80:48:2c:50:1c:9e",
+      "hostname": "device-128",
+      "device_type": "unknown",
+      "signal_strength": -80.0,
+      "last_seen": 1766729692.345292,
+      "room_assignment": "unknown",
+      "estimated_position": [
+        12.0,
+        1.0,
+        5.0
+      ]
+    },
+    {
+      "ip": "10.0.0.146",
+      "mac": "e0:2b:96:b4:86:bd",
+      "hostname": "device-146",
+      "device_type": "unknown",
+      "signal_strength": -70.0,
+      "last_seen": 1766729692.345292,
+      "room_assignment": "unknown",
+      "estimated_position": [
+        12.0,
+        1.0,
+        5.0
+      ]
+    }
+  ],
+  "device_count": 5,
+  "room_mapping_data": {
+    "room_1_weak": {
+      "device_count": 5,
+      "devices": [
+        {
+          "ip": "10.0.0.139",
+          "mac": "3e:a0:cd:60:e2:4e",
+          "hostname": "device-139",
+          "device_type": "unknown",
+          "signal_strength": -70.0,
+          "estimated_position": [
+            12.0,
+            1.0,
+            5.0
+          ]
+        },
+        {
+          "ip": "10.0.0.146",
+          "mac": "e0:2b:96:b4:86:bd",
+          "hostname": "device-146",
+          "device_type": "unknown",
+          "signal_strength": -70.0,
+          "estimated_position": [
+            12.0,
+            1.0,
+            5.0
+          ]
+        },
+        {
+          "ip": "10.0.0.109",
+          "mac": "ca:65:9f:d9:25:4f",
+          "hostname": "device-109",
+          "device_type": "unknown",
+          "signal_strength": -80.0,
+          "estimated_position": [
+            12.0,
+            1.0,
+            5.0
+          ]
+        },
+        {
+          "ip": "10.0.0.154",
+          "mac": "ac:bc:b5:d3:1c:4a",
+          "hostname": "device-154",
+          "device_type": "unknown",
+          "signal_strength": -80.0,
+          "estimated_position": [
+            12.0,
+            1.0,
+            5.0
+          ]
+        },
+        {
+          "ip": "10.0.0.128",
+          "mac": "80:48:2c:50:1c:9e",
+          "hostname": "device-128",
+          "device_type": "unknown",
+          "signal_strength": -80.0,
+          "estimated_position": [
+            12.0,
+            1.0,
+            5.0
+          ]
+        }
+      ],
+      "signal_range": "weak",
+      "avg_signal": -76.0,
+      "room_id": 1
+    }
+  }
+}

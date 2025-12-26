@@ -1,0 +1,68 @@
+{
+  "timestamp": 1766730486.4257338,
+  "scan_time": "2025-12-26T00:28:06.425734",
+  "algorithm_version": "2.0-advanced",
+  "analysis_summary": {
+    "total_devices": 5,
+    "total_rooms": 0,
+    "avg_room_confidence": 0.0,
+    "avg_devices_per_room": 0.0
+  },
+  "device_fingerprints": {
+    "ca:65:9f:d9:25:4f": {
+      "hostname": "device-109",
+      "device_type": "iot_sensor",
+      "confidence": 0.0,
+      "signal_history_length": 1,
+      "position_history_length": 0,
+      "last_seen": 1766730486.4256058,
+      "current_position": null
+    },
+    "ac:bc:b5:d3:1c:4a": {
+      "hostname": "device-154",
+      "device_type": "iot_sensor",
+      "confidence": 0.0,
+      "signal_history_length": 1,
+      "position_history_length": 0,
+      "last_seen": 1766730486.4256058,
+      "current_position": null
+    },
+    "3e:a0:cd:60:e2:4e": {
+      "hostname": "device-139",
+      "device_type": "unknown",
+      "confidence": 0.0,
+      "signal_history_length": 1,
+      "position_history_length": 0,
+      "last_seen": 1766730486.4256058,
+      "current_position": null
+    },
+    "80:48:2c:50:1c:9e": {
+      "hostname": "device-128",
+      "device_type": "iot_sensor",
+      "confidence": 0.0,
+      "signal_history_length": 1,
+      "position_history_length": 0,
+      "last_seen": 1766730486.4256058,
+      "current_position": null
+    },
+    "e0:2b:96:b4:86:bd": {
+      "hostname": "device-146",
+      "device_type": "unknown",
+      "confidence": 0.0,
+      "signal_history_length": 1,
+      "position_history_length": 0,
+      "last_seen": 1766730486.4256058,
+      "current_position": null
+    }
+  },
+  "room_clusters": {},
+  "algorithm_parameters": {
+    "dbscan_eps": 3.0,
+    "dbscan_min_samples": 2,
+    "min_devices_per_room": 1,
+    "max_room_radius": 8.0,
+    "signal_correlation_threshold": 0.7,
+    "multipath_compensation": true,
+    "interference_filtering": true
+  }
+}
